@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      EVENTS_API_BASE_URL: http://localhost:5000
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build the Events API image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: events-api:latest
+
+      - name: Start the container
+        run: |
+          docker run -d --name events-api -p 5000:5000 \
+            -e SECRET_KEY=ci-secret-key-not-for-production \
+            -e JWT_SECRET_KEY=ci-jwt-secret-key-not-for-production \
+            events-api:latest
+
+      - name: Wait for the API and check health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "$EVENTS_API_BASE_URL/api/health"; then echo; exit 0; fi
+            sleep 1
+          done
+          echo "Events API did not become healthy within 30 s"
+          docker logs events-api
+          exit 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run the tests against the container
+        run: pytest -v
+
+      - name: Show container logs
+        if: failure()
+        run: docker logs events-api
+
+      - name: Stop and remove the container
+        if: always()
+        run: docker rm -f events-api || true

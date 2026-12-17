@@ -159,3 +159,9 @@ docker rm -f events-api
 
 The image runs the app with gunicorn on port 5000 as an unprivileged user. On macOS port 5000 is taken by the AirPlay
 Receiver; map another host port instead (`-p 5050:5000`) and run the tests with `EVENTS_API_BASE_URL=http://localhost:5050`.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request to `main`: it builds the Docker image, starts the
+container on port 5000, waits for `/api/health`, installs `requirements-dev.txt`, runs `pytest -v` against the container
+and always removes the container at the end, also when a step failed.
