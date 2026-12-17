@@ -164,4 +164,6 @@ Receiver; map another host port instead (`-p 5050:5000`) and run the tests with 
 
 `.github/workflows/ci.yml` runs on every push and pull request to `main`: it builds the Docker image, starts the
 container on port 5000, waits for `/api/health`, installs `requirements-dev.txt`, runs `pytest -v` against the container
-and always removes the container at the end, also when a step failed.
+and always removes the container at the end, also when a step failed. After a green run on `main`, the `publish` job
+pushes the image to Docker Hub as `dschemann/events-api:latest` and `:<commit sha>` (secrets `DOCKERHUB_USERNAME` and
+`DOCKERHUB_TOKEN` in the GitHub environment `production`).
