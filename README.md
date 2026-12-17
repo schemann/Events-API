@@ -146,3 +146,16 @@ pytest -v
 
 `tests/test_models.py` holds unit tests (no HTTP, no database). `tests/test_api.py` holds integration tests that call a
 running Events API over HTTP, by default at `http://localhost:5000`; set `EVENTS_API_BASE_URL` to test another address.
+
+## Running in Docker
+
+```bash
+docker build -t events-api .
+docker run -d --name events-api -p 5000:5000 -e JWT_SECRET_KEY=<secret> -e SECRET_KEY=<secret> events-api
+curl http://localhost:5000/api/health
+pytest -v            # the integration tests now talk to the container
+docker rm -f events-api
+```
+
+The image runs the app with gunicorn on port 5000 as an unprivileged user. On macOS port 5000 is taken by the AirPlay
+Receiver; map another host port instead (`-p 5050:5000`) and run the tests with `EVENTS_API_BASE_URL=http://localhost:5050`.

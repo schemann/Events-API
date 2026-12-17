@@ -1,0 +1,32 @@
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local databases
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Git and CI metadata
+.git/
+.gitignore
+.github/
+
+# Not needed at runtime
+tests/
+requirements-dev.txt
+README.md
+.env
+.DS_Store
+.idea/
+.vscode/
+Dockerfile
+.dockerignore
