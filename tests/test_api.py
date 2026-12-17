@@ -9,7 +9,7 @@ def test_health_endpoint_returns_healthy(api, base_url):
     response = api.get(f"{base_url}/api/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "healthy"}
+    assert response.json() == {"status": "deliberately-wrong"}
 
 
 def test_register_user_creates_new_user(api, base_url):
