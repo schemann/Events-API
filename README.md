@@ -136,3 +136,13 @@ The application uses SQLite by default. The database file (`events.db`) will be 
 
 **Note**: The first user registered automatically becomes an admin for demo purposes.
 
+
+## Running the tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest -v
+```
+
+`tests/test_models.py` holds unit tests (no HTTP, no database). `tests/test_api.py` holds integration tests that call a
+running Events API over HTTP, by default at `http://localhost:5000`; set `EVENTS_API_BASE_URL` to test another address.
