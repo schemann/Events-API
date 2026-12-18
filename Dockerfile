@@ -15,7 +15,9 @@ RUN pip install -r requirements.txt
 COPY . .
 
 # Run as an unprivileged user; it owns /app so SQLite can create instance/events.db
-RUN useradd --create-home --uid 10001 appuser && chown -R appuser:appuser /app
+RUN mkdir -p /app/instance \
+    && useradd --create-home --uid 10001 appuser \
+    && chown -R appuser:appuser /app
 USER appuser
 
 EXPOSE 5000
