@@ -164,6 +164,24 @@ Receiver; map another host port instead (`-p 5050:5000`) and run the tests with 
 
 `.github/workflows/ci.yml` runs on every push and pull request to `main`: it builds the Docker image, starts the
 container on port 5000, waits for `/api/health`, installs `requirements-dev.txt`, runs `pytest -v` against the container
-and always removes the container at the end, also when a step failed. After a green run on `main`, the `publish` job
-pushes the image to Docker Hub as `dschemann/events-api:latest` and `:<commit sha>` (secrets `DOCKERHUB_USERNAME` and
-`DOCKERHUB_TOKEN` in the GitHub environment `production`).
+and always removes the container at the end, also when a step failed.
+
+## Continuous deployment
+
+The live API runs at **https://events-api.85.215.155.117.sslip.io** (for example
+[`/api/health`](https://events-api.85.215.155.117.sslip.io/api/health) and
+[`/apidocs`](https://events-api.85.215.155.117.sslip.io/apidocs)). It is a Coolify application on a Linux server that runs
+the Docker Hub image [`dschemann/events-api`](https://hub.docker.com/r/dschemann/events-api) behind a Traefik proxy with a
+Let's Encrypt certificate; the SQLite database lives on a persistent volume mounted at `/app/instance`.
+
+After the `test` job is green on a push to `main`, the `deploy` job (GitHub environment `production`):
+
+1. logs in to Docker Hub and pushes the image as `:latest` and `:<commit sha>`; the commit is baked into the image
+   (`GIT_SHA` build argument) and reported by `/api/health` as `version`,
+2. calls the deploy hook: an SSH key that can run exactly one command on the server (`restrict,command=` in
+   `authorized_keys`), which pulls `:latest` and recreates the container,
+3. smoke tests the deployment: it polls `/api/health` until it answers `healthy` with the new commit as `version` and
+   fails the job if that does not happen within 5 minutes.
+
+Secrets in the `production` environment: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `DEPLOY_HOOK_KEY`,
+`DEPLOY_HOOK_KNOWN_HOSTS`, `DEPLOY_HOOK_HOST` and `DEPLOY_BASE_URL`.

@@ -83,8 +83,13 @@ paths:
                   status:
                     type: string
                     example: healthy
+                  version:
+                    type: string
+                    description: Git commit the running image was built from (dev for local builds)
+                    example: 9379a34b390de42fd190ae3052c84f2114e6d223
               example:
                 status: healthy
+                version: 9379a34b390de42fd190ae3052c84f2114e6d223
 
   /api/auth/register:
     post:

@@ -20,6 +20,9 @@ RUN mkdir -p /app/instance \
     && chown -R appuser:appuser /app
 USER appuser
 
+ARG GIT_SHA=dev
+ENV APP_VERSION=${GIT_SHA}
+
 EXPOSE 5000
 
 # Production WSGI server bound to all interfaces, so the published port reaches the app

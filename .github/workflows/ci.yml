@@ -66,11 +66,14 @@ jobs:
         if: always()
         run: docker rm -f events-api || true
 
-  publish:
+  deploy:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
+    concurrency: production
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/events-api
     steps:
       - name: Check out the code
         uses: actions/checkout@v7
@@ -90,6 +93,39 @@ jobs:
           context: .
           platforms: linux/amd64
           push: true
+          build-args: GIT_SHA=${{ github.sha }}
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/events-api:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/events-api:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+
+      - name: Trigger the deployment (deploy hook)
+        env:
+          DEPLOY_HOOK_KEY: ${{ secrets.DEPLOY_HOOK_KEY }}
+          DEPLOY_HOOK_KNOWN_HOSTS: ${{ secrets.DEPLOY_HOOK_KNOWN_HOSTS }}
+          DEPLOY_HOOK_HOST: ${{ secrets.DEPLOY_HOOK_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_HOOK_KEY" > ~/.ssh/deploy_hook
+          chmod 600 ~/.ssh/deploy_hook
+          printf '%s\n' "$DEPLOY_HOOK_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The key only runs the server's redeploy script: it pulls :latest and recreates the container.
+          ssh -i ~/.ssh/deploy_hook -o BatchMode=yes "$DEPLOY_HOOK_HOST" "${{ github.sha }}"
+
+      - name: Smoke test the deployed API
+        env:
+          DEPLOY_BASE_URL: ${{ secrets.DEPLOY_BASE_URL }}
+          EXPECTED_VERSION: ${{ github.sha }}
+        run: |
+          sleep 10
+          for attempt in $(seq 1 30); do
+            body=$(curl -fsS --max-time 10 "$DEPLOY_BASE_URL/api/health" || true)
+            if [ -n "$body" ] && echo "$body" | jq -e --arg v "$EXPECTED_VERSION" \
+                '.status == "healthy" and .version == $v' > /dev/null; then
+              echo "Deployed version $EXPECTED_VERSION answers healthy: $body"
+              exit 0
+            fi
+            echo "Attempt $attempt: not ready yet (${body:-no response})"
+            sleep 10
+          done
+          echo "The deployment did not serve version $EXPECTED_VERSION within 5 minutes"
+          exit 1

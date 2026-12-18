@@ -5,11 +5,13 @@ from tests.conftest import unique_username
 # Happy paths
 
 def test_health_endpoint_returns_healthy(api, base_url):
-    """GET /api/health answers 200 with status healthy."""
+    """GET /api/health answers 200 with status healthy and the running version."""
     response = api.get(f"{base_url}/api/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "healthy"}
+    body = response.json()
+    assert body["status"] == "healthy"
+    assert isinstance(body["version"], str) and body["version"]
 
 
 def test_register_user_creates_new_user(api, base_url):
